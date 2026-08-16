@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IIIT Bhubaneswar - Student Data Form</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* A4 dimensions for screen preview */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            margin: 0 auto;
+            padding: 15mm;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: none;
+                margin: 0;
+                padding: 0;
+            }
+
+            body * {
+                visibility: hidden;
+            }
+
+            #pdf-template,
+            #pdf-template * {
+                visibility: visible;
+            }
+
+            #pdf-template {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .a4-page {
+                box-shadow: none;
+                margin: 0;
+                padding: 10mm;
+                width: auto;
+                min-height: auto;
+            }
+
+            @page {
+                margin: 5mm;
+            }
+        }
+
+        /* Photo preview box */
+        #previewPhoto {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 font-sans antialiased min-h-screen">
+
+    <!-- Success Overlay -->
+    <div id="successOverlay"
+        class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4 transform transition-all">
+            <div class="text-center">
+                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-6">
+                    <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-semibold text-gray-900 mb-2">Submission Successful!</h3>
+                <p class="text-gray-600 mb-4" id="successMessage">Thank you, <span id="successName"
+                        class="font-semibold"></span>. Your data has been recorded successfully.</p>
+                <p class="text-sm text-gray-500 mb-6" id="successTimestamp"></p>
+                <button onclick="closeSuccessOverlay()"
+                    class="w-full bg-gray-800 text-white rounded py-2 px-4 hover:bg-gray-900 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
+                    Close & Proceed to Print
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Header (No Print) -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <img src="logo.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                    alt="IIIT Logo" class="h-8 w-8 object-contain">
+                <div class="h-8 w-8 bg-gray-800 text-white rounded flex items-center justify-center font-bold tracking-wider text-[8px]"
+                    style="display:none;">IIIT</div>
+                <h1 class="text-xl font-semibold tracking-tight text-gray-900">Student Data Form</h1>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" onclick="clearForm()"
+                    class="text-sm px-4 py-2 text-red-600 hover:bg-red-50 rounded transition-colors font-medium">
+                    Clear Form
+                </button>
+                <button type="button" id="btnTopPrint" onclick="window.print()" disabled
+                    class="text-sm px-4 py-2 bg-gray-200 text-gray-500 rounded font-medium cursor-not-allowed transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Print Form
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-screen-2xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row gap-8">
+
+        <!-- LEFT PANEL: Data Entry Form -->
+        <div class="lg:w-1/2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto no-print">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8">
+                <form id="studentForm" onsubmit="submitToGoogleSheet(event)" class="space-y-8">
+
+                    <!-- Section 1: Personal Details -->
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900 border-b border-gray-100 pb-2 mb-4">Personal
+                            Details</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div class="sm:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Passport Photo</label>
+                                <input type="file" id="inputPhoto" accept="image/*" required
+                                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-50 file:text-gray-700 hover:file:bg-gray-100 focus:outline-none">
+                                <p class="text-xs text-gray-500 mt-1">Recent passport size photo.</p>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="inputName" class="block text-sm font-medium text-gray-700 mb-1">Full
+                                    Name</label>
+                                <input type="text" id="inputName" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400 uppercase"
+                                    placeholder="Enter your Name">
+                            </div>
+
+                            <div>
+                                <label for="inputAadhaar" class="block text-sm font-medium text-gray-700 mb-1">Aadhaar
+                                    ID Number</label>
+                                <input type="text" id="inputAadhaar" required pattern="\d{12}"
+                                    title="12 digit Aadhaar number"
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                                    placeholder="123456789012">
+                            </div>
+
+                            <div>
+                                <label for="inputApaar" class="block text-sm font-medium text-gray-700 mb-1">APAAR ID
+                                    Number</label>
+                                <input type="text" id="inputApaar" required pattern="\d{12}"
+                                    title="12 digit APAAR number"
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                                    placeholder="123456789012">
+                            </div>
+
+                            <div>
+                                <label for="inputDob" class="block text-sm font-medium text-gray-700 mb-1">Date of
+                                    Birth</label>
+                                <input type="date" id="inputDob" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+
+                            <div>
+                                <label for="inputGender"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                                <select id="inputGender" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                                    <option value="">Select Gender</option>
+                                    <option value="MALE">MALE</option>
+                                    <option value="FEMALE">FEMALE</option>
+                                    <option value="OTHER">OTHER</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="inputBlood" class="block text-sm font-medium text-gray-700 mb-1">Blood
+                                    Group</label>
+                                <select id="inputBlood" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                                    <option value="">Select</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A-">A-</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B-">B-</option>
+                                    <option value="O+">O+</option>
+                                    <option value="O-">O-</option>
+                                    <option value="AB+">AB+</option>
+                                    <option value="AB-">AB-</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="inputReligion"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Religion</label>
+                                <input type="text" id="inputReligion" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                                    placeholder="Hindu, Muslim, Christian, etc.">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Academic Details -->
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900 border-b border-gray-100 pb-2 mb-4">Academic &
+                            Admission Details</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="inputBranch"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Branch/Discipline</label>
+                                <select id="inputBranch" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                                    <option value="">Select Branch</option>
+                                    <option value="CSE (Computer Science and Engineering)">CSE (Computer Science and
+                                        Engineering)</option>
+                                    <option value="IT (Information Technology)">IT (Information Technology)</option>
+                                    <option value="EEE (Electrical and Electronics Engineering)">EEE (Electrical and
+                                        Electronics Engineering)</option>
+                                    <option value="ECE (Electronics and Telecommunication Engineering)">ECE (Electronics
+                                        and Telecommunication Engineering)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="inputRank" class="block text-sm font-medium text-gray-700 mb-1">JEE Main CRL
+                                    Rank</label>
+                                <input type="number" id="inputRank" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                                    placeholder="e.g. 25000">
+                            </div>
+
+                            <div>
+                                <label for="inputCategory"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                                <select id="inputCategory" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                                    <option value="">Select Category</option>
+                                    <option value="General">General</option>
+                                    <option value="OBC">OBC</option>
+                                    <option value="SC">SC</option>
+                                    <option value="ST">ST</option>
+                                    <option value="EWS">EWS</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="inputPwd" class="block text-sm font-medium text-gray-700 mb-1">Physically
+                                    Challenged (PwD)</label>
+                                <select id="inputPwd" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                                    <option value="">Select</option>
+                                    <option value="YES">YES</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Contact & Parent Details -->
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900 border-b border-gray-100 pb-2 mb-4">Contact &
+                            Family Details</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="inputPhone" class="block text-sm font-medium text-gray-700 mb-1">Student
+                                    Mobile</label>
+                                <input type="tel" id="inputPhone" required pattern="\d{10}"
+                                    title="10 digit mobile number"
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                                    placeholder="10-digit number">
+                            </div>
+
+                            <div>
+                                <label for="inputEmail" class="block text-sm font-medium text-gray-700 mb-1">Student
+                                    Email</label>
+                                <input type="email" id="inputEmail" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                                    placeholder="student@example.com">
+                            </div>
+
+                            <div>
+                                <label for="inputFatherName"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Father's Name</label>
+                                <input type="text" id="inputFatherName" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+
+                            <div>
+                                <label for="inputFatherPhone"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Father's Mobile</label>
+                                <input type="tel" id="inputFatherPhone" required pattern="\d{10}"
+                                    title="10 digit mobile number"
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+
+                            <div>
+                                <label for="inputMotherName"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Mother's Name</label>
+                                <input type="text" id="inputMotherName" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+
+                            <div>
+                                <label for="inputMotherPhone"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Mother's Mobile</label>
+                                <input type="tel" id="inputMotherPhone" required pattern="\d{10}"
+                                    title="10 digit mobile number"
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+
+                            <div>
+                                <label for="inputGuardianName"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Local Guardian's Name</label>
+                                <input type="text" id="inputGuardianName" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+
+                            <div>
+                                <label for="inputGuardianPhone"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Guardian Contact</label>
+                                <input type="tel" id="inputGuardianPhone" required pattern="\d{10}"
+                                    title="10 digit mobile number"
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="inputParentProf"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Earning Parent &
+                                    Profession</label>
+                                <input type="text" id="inputParentProf" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                                    placeholder="e.g. Father, Business">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="inputParentEmail"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Parent Email</label>
+                                <input type="email" id="inputParentEmail" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Addresses -->
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900 border-b border-gray-100 pb-2 mb-4">Addresses
+                        </h2>
+                        <div class="grid grid-cols-1 gap-5">
+                            <div>
+                                <label for="inputPresentAddress"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Present Address</label>
+                                <textarea id="inputPresentAddress" rows="3" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"></textarea>
+                            </div>
+
+                            <div>
+                                <label for="inputPermanentAddress"
+                                    class="block text-sm font-medium text-gray-700 mb-1">Permanent Address</label>
+                                <textarea id="inputPermanentAddress" rows="3" required
+                                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900 focus:ring-2 focus:ring-gray-400 focus:border-gray-400"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Area -->
+                    <div class="pt-4 border-t border-gray-100 flex items-center justify-between">
+                        <p class="text-xs text-gray-500 max-w-sm">Please verify all details before submitting. Print
+                            will be enabled after successful submission.</p>
+                        <button type="submit" id="btnSubmit"
+                            class="bg-gray-800 text-white px-8 py-3 rounded-md font-medium hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 transition-colors flex items-center gap-2">
+                            <span>Submit Data</span>
+                            <svg class="w-4 h-4 hidden" id="spinnerSubmit" animate-spin fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                    stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                </path>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: A4 Print Template (matches original document layout exactly) -->
+        <div class="lg:w-1/2 overflow-x-auto lg:overflow-visible pb-12 print:w-full print:p-0 print:pb-0"
+            id="printArea">
+            <div class="a4-page relative" id="pdf-template">
+
+                <!-- Header: Logo (left) | Title (center) | Photo (right) -->
+                <div class="flex items-start justify-between pb-4 mb-4">
+                    <!-- LOGO: Replace logo.png with your own logo file in the same folder -->
+                    <div class="w-20 flex-shrink-0">
+                        <img src="logo.png"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                            alt="IIIT Logo" class="h-20 w-20 object-contain">
+                        <div class="h-20 w-20 border-2 border-black rounded-lg items-center justify-center font-bold text-3xl text-black"
+                            style="display:none;">
+                            T
+                        </div>
+                    </div>
+
+                    <div class="text-center flex-1 px-4 pt-2">
+                        <h1 class="text-3xl font-extrabold text-black tracking-wide uppercase"
+                            style="font-family: serif;">IIIT BHUBANESWAR</h1>
+                        <p class="text-sm mt-2 text-black italic">Student data to be filled by the student joining in
+                            the academic year 2026-27</p>
+                    </div>
+
+                    <!-- Passport Photo Box -->
+                    <div
+                        class="w-24 h-32 border-2 border-blue-800 flex items-center justify-center bg-white flex-shrink-0">
+                        <img id="previewPhoto" class="hidden w-full h-full object-cover" alt="Student Photo">
+                        <span id="photoPlaceholder"
+                            class="text-xs text-gray-500 text-center px-1 leading-tight">Passport Size Photo</span>
+                    </div>
+                </div>
+
+                <!-- Data Table: Exact match to original document -->
+                <table class="w-full border-collapse text-[11px] leading-snug" style="border: 1px solid black;">
+                    <tbody>
+                        <!-- Row: Student ID -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold w-[35%] align-top">
+                                Student Id number<br>
+                                <span class="font-normal text-[9px]">(to be updated by Office)</span>
+                            </td>
+                            <td class="border border-black p-2" id="prevStudentId"></td>
+                        </tr>
+
+                        <!-- Row: Name -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold align-top">
+                                Name of the Student<br>
+                                <span class="font-normal text-[9px]">(in capital letters as per Xth Certificate)</span>
+                            </td>
+                            <td class="border border-black p-2 font-bold uppercase text-sm" id="prevName"></td>
+                        </tr>
+
+                        <!-- Row: Aadhaar & APAAR -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Aadhaar & APAAR Details</td>
+                            <td class="border border-black p-2">
+                                Aadhaar ID: <span id="prevAadhaar" class="font-semibold"></span><br>
+                                APAAR ID: <span id="prevApaar" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: Branch -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">
+                                Discipline or Branch of B.Tech.<br>Programme
+                            </td>
+                            <td class="border border-black p-2">
+                                <span id="prevBranch" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: Demographics & Category -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Demographics & Category</td>
+                            <td class="border border-black p-2">
+                                Category: <span id="prevCategory" class="font-semibold"></span> |
+                                Gender: <span id="prevGender" class="font-semibold"></span> |
+                                Religion: <span id="prevReligion" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: DOB & JEE Rank -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Date of Birth & JEE Rank</td>
+                            <td class="border border-black p-2">
+                                DOB: <span id="prevDob" class="font-semibold"></span> |
+                                JEE Main CRL Rank: <span id="prevRank" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: Blood Group & PwD -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Blood Group & PwD Status</td>
+                            <td class="border border-black p-2">
+                                Blood Group: <span id="prevBlood" class="font-semibold"></span> |
+                                Physically Challenged: <span id="prevPwd" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: Father -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Father's Name & Contact</td>
+                            <td class="border border-black p-2">
+                                Name: <span id="prevFatherName" class="font-semibold"></span><br>
+                                WhatsApp Mobile: <span id="prevFatherPhone" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: Mother -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Mother's Name & Contact</td>
+                            <td class="border border-black p-2">
+                                Name: <span id="prevMotherName" class="font-semibold"></span><br>
+                                WhatsApp Mobile: <span id="prevMotherPhone" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: Guardian -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Local Guardian's Details</td>
+                            <td class="border border-black p-2">
+                                Name: <span id="prevGuardianName" class="font-semibold"></span><br>
+                                Contact No.: <span id="prevGuardianPhone" class="font-semibold"></span>
+                            </td>
+                        </tr>
+
+                        <!-- Row: Earning Parent -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Earning Parent with Profession</td>
+                            <td class="border border-black p-2" id="prevParentProf"></td>
+                        </tr>
+
+                        <!-- Row: Present Address -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Detailed Present Address</td>
+                            <td class="border border-black p-2 whitespace-pre-wrap" id="prevPresentAddress"></td>
+                        </tr>
+
+                        <!-- Row: Permanent Address -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Detailed Permanent Address</td>
+                            <td class="border border-black p-2 whitespace-pre-wrap" id="prevPermanentAddress"></td>
+                        </tr>
+
+                        <!-- Row: Student Phone -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">Contact Number of the Student</td>
+                            <td class="border border-black p-2 font-semibold" id="prevPhone"></td>
+                        </tr>
+
+                        <!-- Row: Student Email -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">E-Mail ID of the Student</td>
+                            <td class="border border-black p-2" id="prevEmail"></td>
+                        </tr>
+
+                        <!-- Row: Parent Email -->
+                        <tr>
+                            <td class="border border-black p-2 font-bold">E-Mail ID of Parent / Local Guardian</td>
+                            <td class="border border-black p-2" id="prevParentEmail"></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Signature Section -->
+                <div class="mt-16 flex justify-between items-end px-4 text-[10px]">
+                    <div class="text-center">
+                        <div class="w-44 border-b border-black mb-1 h-8"></div>
+                        <p class="font-semibold">Signature of the Parent with date</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-44 border-b border-black mb-1 h-8"></div>
+                        <p class="font-semibold">Signature of the Student with date</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex justify-end no-print pr-4 sm:pr-0">
+                <button type="button" id="btnBottomPrint" onclick="window.print()" disabled
+                    class="bg-gray-200 text-gray-500 px-6 py-2 rounded font-medium cursor-not-allowed transition-colors flex items-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Print Document
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyHhyrrwwz0Wh4FtLOF1Q26a9uZYcsugeYwdBgZIpwFwO2ZfrKt0PRbQI4ESRs13ssryg/exec';//YOUR_APPS_SCRIPT_URL
+
+        // Setup live bindings for text inputs, selects, textareas
+        const fieldsToBind = [
+            'Name', 'Aadhaar', 'Apaar', 'Branch', 'Category', 'Gender', 'Religion',
+            'Rank', 'Blood', 'Pwd', 'Phone', 'Email', 'FatherName', 'FatherPhone',
+            'MotherName', 'MotherPhone', 'GuardianName', 'GuardianPhone',
+            'ParentProf', 'PresentAddress', 'PermanentAddress', 'ParentEmail'
+        ];
+
+        fieldsToBind.forEach(field => {
+            const inputEl = document.getElementById('input' + field);
+            const prevEl = document.getElementById('prev' + field);
+            if (inputEl && prevEl) {
+                const updatePreview = (e) => {
+                    let val = e.target.value;
+                    if (field === 'Name') {
+                        val = val.toUpperCase();
+                        inputEl.value = val;
+                    }
+                    prevEl.textContent = val;
+                };
+                inputEl.addEventListener('input', updatePreview);
+                inputEl.addEventListener('change', updatePreview);
+            }
+        });
+
+        // Special binding for Date of Birth to format as DD/MM/YYYY
+        document.getElementById('inputDob').addEventListener('input', (e) => {
+            const dateVal = e.target.value;
+            const prevEl = document.getElementById('prevDob');
+            if (dateVal) {
+                const [year, month, day] = dateVal.split('-');
+                prevEl.textContent = `${day}/${month}/${year}`;
+            } else {
+                prevEl.textContent = '';
+            }
+        });
+
+        // Handle Photo Upload Preview
+        const inputPhoto = document.getElementById('inputPhoto');
+        const previewPhoto = document.getElementById('previewPhoto');
+        const photoPlaceholder = document.getElementById('photoPlaceholder');
+
+        inputPhoto.addEventListener('change', function () {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    previewPhoto.src = e.target.result;
+                    previewPhoto.classList.remove('hidden');
+                    photoPlaceholder.classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            } else {
+                previewPhoto.src = '';
+                previewPhoto.classList.add('hidden');
+                photoPlaceholder.classList.remove('hidden');
+            }
+        });
+
+        // Clear Form Functionality
+        function clearForm() {
+            if (confirm('Are you sure you want to clear the form?')) {
+                document.getElementById('studentForm').reset();
+                // Clear print preview text
+                fieldsToBind.forEach(field => {
+                    const prevEl = document.getElementById('prev' + field);
+                    if (prevEl) prevEl.textContent = '';
+                });
+                document.getElementById('prevDob').textContent = '';
+
+                // Reset photo
+                previewPhoto.src = '';
+                previewPhoto.classList.add('hidden');
+                photoPlaceholder.classList.remove('hidden');
+
+                // Disable print buttons
+                enablePrintButtons(false);
+            }
+        }
+
+        // Toggle Print Buttons
+        function enablePrintButtons(enable) {
+            const topBtn = document.getElementById('btnTopPrint');
+            const bottomBtn = document.getElementById('btnBottomPrint');
+
+            if (enable) {
+                const activeClasses = 'bg-gray-800 text-white cursor-pointer hover:bg-gray-900'.split(' ');
+                const inactiveClasses = 'bg-gray-200 text-gray-500 cursor-not-allowed'.split(' ');
+
+                [topBtn, bottomBtn].forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove(...inactiveClasses);
+                    btn.classList.add(...activeClasses);
+                });
+            } else {
+                const activeClasses = 'bg-gray-800 text-white cursor-pointer hover:bg-gray-900'.split(' ');
+                const inactiveClasses = 'bg-gray-200 text-gray-500 cursor-not-allowed'.split(' ');
+
+                [topBtn, bottomBtn].forEach(btn => {
+                    btn.disabled = true;
+                    btn.classList.remove(...activeClasses);
+                    btn.classList.add(...inactiveClasses);
+                });
+            }
+        }
+
+        // Submit to Google Sheet
+        async function submitToGoogleSheet(e) {
+            e.preventDefault();
+
+            const btnSubmit = document.getElementById('btnSubmit');
+            const spinner = document.getElementById('spinnerSubmit');
+
+            // Gather data using inputXxx keys to match apps-script.js field mapping
+            const formData = {
+                inputName: document.getElementById('inputName').value,
+                inputAadhaar: document.getElementById('inputAadhaar').value,
+                inputApaar: document.getElementById('inputApaar').value,
+                inputDob: document.getElementById('inputDob').value,
+                inputBranch: document.getElementById('inputBranch').value,
+                inputCategory: document.getElementById('inputCategory').value,
+                inputGender: document.getElementById('inputGender').value,
+                inputReligion: document.getElementById('inputReligion').value,
+                inputRank: document.getElementById('inputRank').value,
+                inputBlood: document.getElementById('inputBlood').value,
+                inputPwd: document.getElementById('inputPwd').value,
+                inputPhone: document.getElementById('inputPhone').value,
+                inputEmail: document.getElementById('inputEmail').value,
+                inputFatherName: document.getElementById('inputFatherName').value,
+                inputFatherPhone: document.getElementById('inputFatherPhone').value,
+                inputMotherName: document.getElementById('inputMotherName').value,
+                inputMotherPhone: document.getElementById('inputMotherPhone').value,
+                inputGuardianName: document.getElementById('inputGuardianName').value,
+                inputGuardianPhone: document.getElementById('inputGuardianPhone').value,
+                inputParentProf: document.getElementById('inputParentProf').value,
+                inputPresentAddress: document.getElementById('inputPresentAddress').value,
+                inputPermanentAddress: document.getElementById('inputPermanentAddress').value,
+                inputParentEmail: document.getElementById('inputParentEmail').value
+            };
+
+            // Loading state
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+            spinner.classList.remove('hidden');
+
+            try {
+                // If URL is not set, simulate success for demo
+                if (GOOGLE_SHEET_URL === 'YOUR_APPS_SCRIPT_URL') {
+                    await new Promise(r => setTimeout(r, 1000)); // fake delay
+                    showSuccessOverlay(formData.inputName);
+                    enablePrintButtons(true);
+                } else {
+                    const response = await fetch(GOOGLE_SHEET_URL, {
+                        method: 'POST',
+                        mode: 'no-cors', // typical for basic Apps Script web apps without CORS setup
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    showSuccessOverlay(formData.inputName);
+                    enablePrintButtons(true);
+                }
+            } catch (error) {
+                console.error('Submission error:', error);
+                alert('An error occurred while submitting. Please try again.');
+            } finally {
+                // Reset loading state
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                spinner.classList.add('hidden');
+            }
+        }
+
+        function showSuccessOverlay(name) {
+            const overlay = document.getElementById('successOverlay');
+            document.getElementById('successName').textContent = name;
+            document.getElementById('successTimestamp').textContent = new Date().toLocaleString();
+            overlay.classList.remove('hidden');
+        }
+
+        function closeSuccessOverlay() {
+            document.getElementById('successOverlay').classList.add('hidden');
+            // Scroll to top for printing
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+    </script>
+</body>
+
+</html>
